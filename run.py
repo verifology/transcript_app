@@ -92,7 +92,42 @@ def start_tunnel(port: int) -> str:
     if not found.wait(60) or not result["url"]:
         proc.terminate()
         sys.exit("Tunelul Cloudflare nu a pornit (verifica internetul). Poti folosi --lan intre timp.")
+    wait_until_public(result["url"])
     return result["url"]
+
+
+def _dns_exists(host: str) -> bool:
+    """Ask Cloudflare's DNS-over-HTTPS directly (bypasses the laptop's/router's DNS cache)."""
+    import json
+
+    req = urllib.request.Request(
+        f"https://cloudflare-dns.com/dns-query?name={host}&type=A", headers={"accept": "application/dns-json"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            data = json.load(r)
+        return data.get("Status") == 0 and any(a.get("type") == 1 for a in data.get("Answer", []))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def wait_until_public(url: str, timeout: float = 300) -> None:
+    """A new trycloudflare address can take a few minutes to appear in DNS. If the phone opens it
+    too early it caches 'site not found', so only show the QR code once the address exists."""
+    import time
+
+    host = url.split("://", 1)[1].split("/", 1)[0]
+    start = time.time()
+    print("Astept ca adresa sa devina activa pe internet (de obicei sub 3 minute) ", end="", flush=True)
+    while time.time() - start < timeout:
+        if _dns_exists(host):
+            print(" gata.", flush=True)
+            time.sleep(5)  # let the record reach the other Cloudflare resolvers too
+            return
+        print(".", end="", flush=True)
+        time.sleep(10)
+    print("\n  Atentie: adresa inca nu e vizibila in DNS. Daca nu se deschide pe telefon, mai asteapta"
+          " 1-2 minute, apoi activeaza si dezactiveaza modul avion si incearca din nou.", flush=True)
 
 
 def print_access(url: str, key: str) -> None:
