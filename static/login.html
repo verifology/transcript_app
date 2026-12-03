@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<title>Transcript – acces</title>
+</head>
+<body>
+<main class="login">
+  <h1>Transcript</h1>
+  <p>Scanează codul QR afișat pe laptop când pornești aplicația sau introdu cheia de acces.</p>
+  <form method="post" action="/login" class="card">
+    <input type="hidden" name="next" value="{{NEXT}}">
+    <input type="password" name="key" placeholder="Cheie de acces" autocomplete="current-password" required autofocus aria-label="Cheie de acces">
+    <div class="row"><button class="btn primary" type="submit">Intră</button></div>
+    <p class="error" role="alert">{{ERROR}}</p>
+  </form>
+</main>
+</body>
+</html>
