@@ -65,35 +65,60 @@ def cloudflared_path() -> str:
     return str(exe)
 
 
-def start_tunnel(port: int) -> str:
-    exe = cloudflared_path()
-    token, public_url = os.environ.get("CLOUDFLARE_TUNNEL_TOKEN"), os.environ.get("PUBLIC_URL")
+def _try_tunnel(exe: str, port: int, token: str | None, public_url: str | None):
+    """Start cloudflared once. Returns (process, url) or (None, last log lines)."""
+    from collections import deque
+
     if token and public_url:
         cmd = [exe, "tunnel", "--no-autoupdate", "run", "--token", token]
     else:
         cmd = [exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace")
-    atexit.register(proc.terminate)
-
     found = threading.Event()
+    log: deque[str] = deque(maxlen=8)
     result = {"url": public_url.rstrip("/") if token and public_url else None}
 
     def reader():
         for line in proc.stdout:  # keep draining so cloudflared never blocks
+            log.append(line.rstrip())
             if result["url"] is None:
                 m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
-                if m:
+                if m and "api.trycloudflare" not in m.group(0):
                     result["url"] = m.group(0)
-            if result["url"] and not found.is_set() and ("Registered tunnel connection" in line or token):
+            if result["url"] and "Registered tunnel connection" in line:
                 found.set()
+        found.set()  # process exited
 
     threading.Thread(target=reader, daemon=True).start()
-    if not found.wait(60) or not result["url"]:
-        proc.terminate()
-        sys.exit("Tunelul Cloudflare nu a pornit (verifica internetul). Poti folosi --lan intre timp.")
-    wait_until_public(result["url"])
-    return result["url"]
+    found.wait(60)
+    if proc.poll() is None and result["url"] and (found.is_set()):
+        return proc, result["url"]
+    proc.terminate()
+    return None, list(log)
+
+
+def start_tunnel(port: int) -> str:
+    import time
+
+    exe = cloudflared_path()
+    token, public_url = os.environ.get("CLOUDFLARE_TUNNEL_TOKEN"), os.environ.get("PUBLIC_URL")
+    last_log: list[str] = []
+    for attempt in range(1, 4):
+        proc, out = _try_tunnel(exe, port, token, public_url)
+        if proc:
+            atexit.register(proc.terminate)
+            wait_until_public(out)
+            return out
+        last_log = out
+        if attempt < 3:
+            print(f"  Cloudflare nu a raspuns (incercarea {attempt}/3). Reincerc in {10 * attempt}s ...", flush=True)
+            time.sleep(10 * attempt)
+    print("\nUltimele mesaje de la cloudflared:")
+    for line in last_log:
+        print("   ", line)
+    sys.exit("\nTunelul Cloudflare nu a pornit dupa 3 incercari. Mai incearca peste cateva minute "
+             "(serviciul gratuit limiteaza uneori pornirile dese) sau foloseste .\\start.ps1 --lan intre timp.")
 
 
 def _dns_exists(host: str) -> bool:
