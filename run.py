@@ -28,6 +28,7 @@ from urllib.parse import quote
 
 BASE_DIR = Path(__file__).resolve().parent
 BIN_DIR = BASE_DIR / "bin"
+TUNNEL_PROCS: list[subprocess.Popen] = []
 
 
 def lan_ip() -> str:
@@ -107,6 +108,7 @@ def start_tunnel(port: int) -> str:
     for attempt in range(1, 4):
         proc, out = _try_tunnel(exe, port, token, public_url)
         if proc:
+            TUNNEL_PROCS.append(proc)
             atexit.register(proc.terminate)
             wait_until_public(out)
             return out
@@ -197,21 +199,37 @@ def main() -> None:
     srv = uvicorn.Server(config)
     threading.Thread(target=srv.run, daemon=True).start()
 
-    if args.local:
-        url = f"http://127.0.0.1:{args.port}"
-    elif args.lan:
-        url = f"http://{lan_ip()}:{args.port}"
-    else:
-        print("Pornesc tunelul catre internet ...")
-        url = start_tunnel(args.port)
-    print_access(url, server.ACCESS_KEY)
+    # time.sleep (unlike Event.wait) is interrupted by Ctrl+C on Windows.
+    import time
 
     try:
+        if args.local:
+            url = f"http://127.0.0.1:{args.port}"
+        elif args.lan:
+            url = f"http://{lan_ip()}:{args.port}"
+        else:
+            print("Pornesc tunelul catre internet ...")
+            url = start_tunnel(args.port)
+        print_access(url, server.ACCESS_KEY)
         while True:
-            threading.Event().wait(3600)
+            time.sleep(0.5)
     except KeyboardInterrupt:
-        print("Oprit.")
-        srv.should_exit = True
+        pass
+    shutdown(srv)
+
+
+def shutdown(srv) -> None:
+    print("\nOpresc aplicatia ...", flush=True)
+    srv.should_exit = True
+    for proc in TUNNEL_PROCS:
+        try:
+            proc.terminate()
+            proc.wait(5)
+        except Exception:  # noqa: BLE001
+            proc.kill()
+    print("Oprit.", flush=True)
+    # Exit immediately: a running transcription (worker thread) would otherwise keep Python alive.
+    os._exit(0)
 
 
 if __name__ == "__main__":
