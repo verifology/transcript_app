@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<link rel="stylesheet" href="/static/style.css">
+<title>Transcript</title>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Transcript</h1>
+      <p class="platforms">TikTok · YouTube · Facebook · X</p>
+    </div>
+    <form method="post" action="/logout"><button class="linkbtn" type="submit">Ieșire</button></form>
+  </header>
+
+  <div class="card">
+    <form id="f" autocomplete="off">
+      <div class="input-wrap">
+        <input type="url" id="link" name="link" inputmode="url" placeholder="Lipește linkul aici" required aria-label="Link">
+        <button type="button" class="paste" id="paste">Lipește</button>
+      </div>
+      <div class="row">
+        <select id="lang" name="language" aria-label="Limba">
+          <option value="">Limba: auto</option>
+          <option value="ro">Română</option>
+          <option value="en">English</option>
+        </select>
+        <button class="btn primary" id="go" type="submit">Transcrie</button>
+      </div>
+    </form>
+
+    <div id="progress" aria-live="polite">
+      <div class="label"><span id="stage">Pornesc…</span><span id="pct"></span></div>
+      <div class="bar indet" id="bar"><i></i></div>
+    </div>
+    <div class="error" id="error" role="alert"></div>
+
+    <div id="result">
+      <div class="meta"><span class="chip" id="r-platform"></span><span class="chip" id="r-source"></span></div>
+      <div class="title" id="r-title"></div>
+      <div class="sub" id="r-sub"></div>
+      <div class="actions">
+        <button class="btn" type="button" id="copy">Copiază</button>
+        <button class="btn" type="button" id="dl">.txt</button>
+        <button class="btn" type="button" id="share">Trimite</button>
+      </div>
+      <div class="text" id="r-text"></div>
+    </div>
+  </div>
+
+  <section id="recent" hidden>
+    <h2>Recente (salvate pe acest dispozitiv)</h2>
+    <ul id="recent-list"></ul>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

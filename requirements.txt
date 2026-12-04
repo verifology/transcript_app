@@ -1,0 +1,7 @@
+yt-dlp[default,curl-cffi]>=2026.11.23
+faster-whisper==1.2.1
+av<19  # faster-whisper 1.2.1 is incompatible with PyAV 19 (metadata_errors)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+qrcode>=7.4

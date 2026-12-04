@@ -2,7 +2,10 @@
 __pycache__/
 *.pyc
 transcripts/
+bin/
 cookies.txt
+.access_key
+test.txt
 *.mp3
 *.mp4
 *.m4a
